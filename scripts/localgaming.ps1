@@ -166,7 +166,7 @@ else {
                 Write-Ok 'VIIPER instalado'
                 Write-Host '          Reinicie o PC antes de usar o controle (o driver só carrega depois do reinício).' -ForegroundColor Yellow
             }
-            else { Write-Fail "VIIPER não apareceu em $viiperExe. Veja o README, passo 4." }
+            else { Write-Fail "VIIPER não apareceu em $viiperExe. Veja a seção VIIPER do README." }
         }
         catch { Write-Fail "Não deu para instalar o VIIPER: $($_.Exception.Message)" }
     }
