@@ -1,0 +1,19 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# Node
+node_modules/
+client/dist/
+
+# Client build output served by the server
+server/src/LocalGaming.Server/wwwroot/
+
+# Local overrides
+appsettings.Local.json
+
+# Server published by scripts/localgaming.ps1
+dist/

@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalGaming.Core/LocalGaming.Core.csproj" />
+    <Project Path="src/LocalGaming.Server/LocalGaming.Server.csproj" />
+  </Folder>
+</Solution>
