@@ -15,7 +15,8 @@ No PC em que os jogos rodam, na pasta do projeto, dê dois cliques em **`LocalGa
 
 O script confere cada requisito e **pergunta antes de instalar** o que faltar: FFmpeg, .NET 10 SDK e Node.js (pelo winget), o VIIPER para os controles (da release oficial, com a assinatura digital conferida), a compilação em `dist\` e a regra de firewall. Os passos que precisam de administrador abrem a janela de permissão do Windows só para aquele passo. No fim, o servidor sobe na mesma janela com um painel:
 
-- os endereços para abrir em outros dispositivos e um **QR code** do endereço HTTPS (aponte a câmera do celular);
+- os endereços para abrir em outros dispositivos;
+- a **senha** desta execução e um **link com a senha** (para mandar a quem vai jogar), mais um **QR code** desse link para a câmera do celular;
 - teclas: **Q** encerra, **U** mostra os endereços de novo, **S** mostra clientes e controles conectados.
 
 | Opção | Para quê |
@@ -30,6 +31,15 @@ Nas próximas vezes, o mesmo `LocalGaming.cmd` só confere e inicia (sem recompi
 
 - `https://<ip-do-pc>:5443`: **com controle**. Na primeira vez, cada dispositivo mostra um aviso de segurança (o certificado é gerado pelo próprio PC, não por uma autoridade conhecida): escolha *Avançado → Continuar*.
 - `http://<ip-do-pc>:5080`: só vídeo e som, para TVs que não aceitam o aviso (sem HTTPS o navegador não libera controles).
+
+### Senha
+
+Cada vez que o servidor sobe, ele gera uma senha nova (um GUID aleatório). Sem ela, ninguém assiste nem joga, mesmo estando na sua rede. Ao fechar o servidor, a senha antiga deixa de valer, então quem a recebeu não entra mais na próxima vez.
+
+- **Link com a senha** (`https://<ip-do-pc>:5443/#key=...`): abre a página já com a senha preenchida. O que vem depois do `#` nunca é enviado ao servidor, e a página o apaga da barra de endereço.
+- **Digitando:** cole a senha no campo da tela inicial. Tanto faz com ou sem hífens, maiúsculas ou minúsculas.
+- O navegador lembra a senha até ela mudar. Se aparecer "Senha incorreta", o servidor foi reiniciado: peça a nova.
+- Pelo endereço `http://` (porta 5080), a senha trafega sem criptografia na rede local. O vídeo e o som são sempre criptografados pelo WebRTC.
 
 Toque em **Conectar ao PC**, ou aperte **A** no controle. No celular, jogue com ele deitado: em tela cheia, a imagem fica travada na horizontal. Atalhos no teclado: **S** estatísticas, **M** som, **F** tela cheia.
 
@@ -152,4 +162,4 @@ Gamepad API (navegador) → GamepadMessage → RemoteGamepads (1 controle virtua
 - Sem pedido de keyframe sob demanda (PLI): após perda de pacotes, a imagem se recupera no próximo keyframe (≤ 1 s).
 - Uma queda breve do Wi-Fi encerra a sessão ("Conexão perdida"); é preciso clicar em Reconectar.
 - O SDP anuncia H.264 nível 3.1, mas o stream é 4.2. No Chrome desktop isso não importa; se um dispositivo conectar e ficar com tela preta, é o primeiro suspeito.
-- **Sem autenticação: qualquer dispositivo da rede pode assistir e também apertar botões no PC.** Não exponha as portas 5080/5443 para a internet. Pareamento de dispositivos é a próxima prioridade de segurança.
+- **Uma senha só, para todos:** quem tem a senha da execução atual assiste e joga. Não há como expulsar uma pessoa sem reiniciar o servidor. Não exponha as portas 5080/5443 para a internet.

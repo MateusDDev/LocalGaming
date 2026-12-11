@@ -75,6 +75,34 @@ button.primary {
   box-shadow: 0 8px 28px rgb(139 92 246 / 0.35);
 }
 button.primary:hover { box-shadow: 0 10px 34px rgb(34 211 238 / 0.35); filter: brightness(1.08); }
+button.primary:disabled { opacity: 0.45; box-shadow: none; filter: none; cursor: not-allowed; transform: none; }
+
+.connect-form { display: flex; flex-direction: column; gap: 0.75rem; }
+.key-field {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 0.25);
+  color: rgb(255 255 255 / 0.55);
+  transition: border-color 0.15s;
+}
+.key-field:focus-within { border-color: var(--accent-2); color: var(--accent-2); }
+.key-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.8rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.9rem;
+}
+.key-field input::placeholder { color: rgb(255 255 255 / 0.4); font-family: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
 
 /* ---------- Lobby ---------- */
 

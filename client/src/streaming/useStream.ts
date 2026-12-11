@@ -30,13 +30,13 @@ export function useStream() {
     await connection?.close()
   }, [])
 
-  const connect = useCallback(async () => {
+  const connect = useCallback(async (accessKey: string) => {
     await disconnect()
     setStatus('connecting')
     setError(null)
 
     try {
-      const connection = await connectWhep(WHEP_ENDPOINT)
+      const connection = await connectWhep(WHEP_ENDPOINT, accessKey)
       connectionRef.current = connection
       setStream(connection.stream)
 

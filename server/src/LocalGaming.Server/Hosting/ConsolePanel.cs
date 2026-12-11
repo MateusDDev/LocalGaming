@@ -13,6 +13,7 @@ namespace LocalGaming.Server.Hosting;
 /// </summary>
 public sealed class ConsolePanel(
     IOptions<HostingOptions> hosting,
+    AccessKey accessKey,
     WebRtcSessionManager sessions,
     IHostApplicationLifetime lifetime) : BackgroundService
 {
@@ -90,10 +91,17 @@ public sealed class ConsolePanel(
         Write(ConsoleColor.Gray, "   Neste PC       ");
         Write(ConsoleColor.DarkGray, $"http://localhost:{settings.HttpPort}\n");
 
+        Write(ConsoleColor.Gray, "\n   Senha          ");
+        Write(ConsoleColor.Yellow, $"{accessKey.Value}\n");
+        Write(ConsoleColor.DarkGray, "                  nova a cada vez que o servidor sobe: ao fechar, ninguém mais entra com ela\n");
+
         if (addresses.Length > 0)
         {
-            Write(ConsoleColor.Gray, "\n   Aponte a câmera do celular (na 1ª vez, aceite o aviso do certificado):\n\n");
-            Console.WriteLine(QrCode($"https://{addresses[0]}:{settings.HttpsPort}"));
+            var link = accessKey.LinkFor($"https://{addresses[0]}:{settings.HttpsPort}");
+            Write(ConsoleColor.Gray, "\n   Link com a senha (para mandar a quem vai jogar):\n   ");
+            Write(ConsoleColor.Cyan, $"{link}\n");
+            Write(ConsoleColor.Gray, "\n   Ou aponte a câmera do celular (na 1ª vez, aceite o aviso do certificado):\n\n");
+            Console.WriteLine(QrCode(link));
         }
 
         Write(ConsoleColor.DarkGray, "   [Q] encerrar   [U] mostrar endereços   [S] clientes e controles   (Ctrl+C também encerra)\n");

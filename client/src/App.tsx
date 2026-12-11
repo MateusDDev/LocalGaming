@@ -4,6 +4,7 @@ import { Hud, toggleFullscreen, useIdle } from './components/Hud'
 import { Lobby } from './components/Lobby'
 import { StatsOverlay } from './components/StatsOverlay'
 import { StreamPlayer } from './components/StreamPlayer'
+import { initialAccessKey, normalize, saveAccessKey } from './streaming/accessKey'
 import { useStream } from './streaming/useStream'
 
 const HUD_IDLE_MS = 3000
@@ -12,6 +13,7 @@ export default function App() {
   const { status, error, stream, stats, controllers, connect, disconnect } = useStream()
   const [showStats, setShowStats] = useStoredFlag('localgaming.showStats', false)
   const [muted, setMuted] = useState(false)
+  const [accessKey, setAccessKey] = useState(initialAccessKey)
   const playing = status === 'playing'
   const idle = useIdle(HUD_IDLE_MS)
 
@@ -22,12 +24,25 @@ export default function App() {
 
   useShortcuts(playing, shortcuts)
 
+  const connectWithKey = useCallback(() => {
+    const key = normalize(accessKey)
+    if (!key) return
+    saveAccessKey(key)
+    void connect(key)
+  }, [accessKey, connect])
+
   return (
     <main className={`app ${playing && idle ? 'is-idle' : ''}`}>
       <StreamPlayer stream={stream} muted={muted} />
 
       {!playing && (
-        <Lobby connecting={status === 'connecting'} error={error} onConnect={() => void connect()} />
+        <Lobby
+          connecting={status === 'connecting'}
+          error={error}
+          accessKey={accessKey}
+          onAccessKeyChange={setAccessKey}
+          onConnect={connectWithKey}
+        />
       )}
 
       {playing && (

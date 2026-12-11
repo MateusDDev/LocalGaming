@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { isGamepadApiAvailable } from '../input/gamepadSender'
 import { useLobbyGamepad } from '../input/useLobbyGamepad'
-import { AlertIcon, GamepadIcon, LockIcon } from './Icons'
+import { AlertIcon, GamepadIcon, KeyIcon, LockIcon } from './Icons'
 
 type Props = {
   connecting: boolean
   error: string | null
+  accessKey: string
+  onAccessKeyChange: (key: string) => void
   onConnect: () => void
 }
 
 /** First screen: what this is, one clear action, and whether the controller will work here. */
-export function Lobby({ connecting, error, onConnect }: Props) {
-  const gamepadName = useLobbyGamepad(!connecting, onConnect)
+export function Lobby({ connecting, error, accessKey, onAccessKeyChange, onConnect }: Props) {
+  const hasKey = accessKey.trim().length > 0
+  const gamepadName = useLobbyGamepad(!connecting && hasKey, onConnect)
   const secure = isGamepadApiAvailable()
   const httpsUrl = useHttpsUrl(!secure)
 
@@ -41,9 +44,30 @@ export function Lobby({ connecting, error, onConnect }: Props) {
             <span>Conectando ao PC…</span>
           </div>
         ) : (
-          <button className="primary" autoFocus onClick={onConnect}>
-            {error ? 'Tentar de novo' : 'Conectar ao PC'}
-          </button>
+          <form
+            className="connect-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              onConnect()
+            }}
+          >
+            <label className="key-field">
+              <KeyIcon size={18} />
+              <input
+                value={accessKey}
+                onChange={(event) => onAccessKeyChange(event.target.value)}
+                placeholder="Senha mostrada no PC"
+                aria-label="Senha de acesso"
+                autoComplete="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                autoFocus={!hasKey}
+              />
+            </label>
+            <button className="primary" type="submit" disabled={!hasKey} autoFocus={hasKey}>
+              {error ? 'Tentar de novo' : 'Conectar ao PC'}
+            </button>
+          </form>
         )}
 
         <ul className="checklist">
@@ -71,9 +95,13 @@ export function Lobby({ connecting, error, onConnect }: Props) {
               <GamepadIcon size={16} />
               <span>
                 {gamepadName ? (
-                  <>
-                    {gamepadName} pronto · aperte <kbd>A</kbd> para conectar
-                  </>
+                  hasKey ? (
+                    <>
+                      {gamepadName} pronto · aperte <kbd>A</kbd> para conectar
+                    </>
+                  ) : (
+                    <>{gamepadName} pronto · digite a senha</>
+                  )
                 ) : (
                   'Ligue o controle e aperte qualquer botão'
                 )}

@@ -61,6 +61,9 @@ if (builder.Configuration.GetValue("Input:Enabled", true))
 // Transport: WebRTC today; another transport would reuse the same StreamSources.
 builder.Services.AddSingleton<WebRtcSessionManager>();
 
+// New random password on every start: closing the server revokes every key handed out before.
+builder.Services.AddSingleton<AccessKey>();
+
 // Terminal panel: addresses, QR code and keys (only when running in an interactive console).
 builder.Services.AddHostedService<ConsolePanel>();
 
@@ -72,12 +75,14 @@ app.UseStaticFiles();
 app.MapStreamEndpoints();
 app.MapFallbackToFile("index.html");
 
-app.Lifetime.ApplicationStarted.Register(() => LogLanUrls(app, hosting));
+app.Lifetime.ApplicationStarted.Register(() => LogLanUrls(app, hosting, app.Services.GetRequiredService<AccessKey>()));
 
 app.Run();
 
-static void LogLanUrls(WebApplication app, HostingOptions hosting)
+static void LogLanUrls(WebApplication app, HostingOptions hosting, AccessKey key)
 {
+    app.Logger.LogInformation("Senha de acesso desta execução: {AccessKey}", key.Value);
+
     foreach (var address in LocalCertificate.CurrentAddresses().Where(a => !System.Net.IPAddress.IsLoopback(a)))
     {
         app.Logger.LogInformation(

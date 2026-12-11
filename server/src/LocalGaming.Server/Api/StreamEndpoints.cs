@@ -8,6 +8,7 @@ namespace LocalGaming.Server.Api;
 /// Signaling in the shape of WHEP (WebRTC-HTTP Egress Protocol, RFC 9725):
 /// POST an SDP offer, receive the SDP answer; DELETE the session to leave.
 /// Following the standard keeps the door open for other WHEP players and native clients.
+/// Both calls need the access key as "Authorization: Bearer &lt;key&gt;" (WHEP's own auth scheme).
 /// </summary>
 public static class StreamEndpoints
 {
@@ -20,8 +21,15 @@ public static class StreamEndpoints
 
         var group = app.MapGroup("/api/whep");
 
-        group.MapPost("/", async (HttpRequest request, WebRtcSessionManager sessions) =>
+        group.MapPost("/", async (HttpRequest request, WebRtcSessionManager sessions, AccessKey key, ILoggerFactory loggers) =>
         {
+            if (!key.IsAuthorized(request))
+            {
+                loggers.CreateLogger("LocalGaming.Access").LogWarning(
+                    "Connection refused from {Address}: missing or wrong access key", request.HttpContext.Connection.RemoteIpAddress);
+                return Results.Text("Senha de acesso ausente ou incorreta.", statusCode: StatusCodes.Status401Unauthorized);
+            }
+
             using var reader = new StreamReader(request.Body);
             var offer = await reader.ReadToEndAsync();
             if (string.IsNullOrWhiteSpace(offer))
@@ -41,8 +49,10 @@ public static class StreamEndpoints
             }
         });
 
-        group.MapDelete("/{sessionId}", async (string sessionId, WebRtcSessionManager sessions) =>
-            await sessions.CloseAsync(sessionId) ? Results.NoContent() : Results.NotFound());
+        group.MapDelete("/{sessionId}", async (string sessionId, HttpRequest request, WebRtcSessionManager sessions, AccessKey key) =>
+            !key.IsAuthorized(request) ? Results.Unauthorized()
+            : await sessions.CloseAsync(sessionId) ? Results.NoContent()
+            : Results.NotFound());
 
         return app;
     }

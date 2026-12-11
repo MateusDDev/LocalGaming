@@ -1,5 +1,7 @@
 // WHEP client: sends an SDP offer to the server and applies its answer (RFC 9725 shape).
 
+import { AccessDeniedError } from './accessKey'
+
 export type StreamConnection = {
   peer: RTCPeerConnection
   /** Control channel (ping today; gamepad input next). */
@@ -10,7 +12,10 @@ export type StreamConnection = {
 
 const ICE_GATHERING_TIMEOUT_MS = 1500
 
-export async function connectWhep(endpoint: string): Promise<StreamConnection> {
+export async function connectWhep(endpoint: string, accessKey: string): Promise<StreamConnection> {
+  // WHEP's auth scheme: a bearer token on every signaling request.
+  const auth = { Authorization: `Bearer ${accessKey}` }
+
   // LAN only: host candidates are enough, no STUN/TURN.
   const peer = new RTCPeerConnection({ iceServers: [] })
   const stream = new MediaStream()
@@ -33,9 +38,12 @@ export async function connectWhep(endpoint: string): Promise<StreamConnection> {
 
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/sdp' },
+      headers: { 'Content-Type': 'application/sdp', ...auth },
       body: peer.localDescription!.sdp,
     })
+    if (response.status === 401) {
+      throw new AccessDeniedError()
+    }
     if (response.status !== 201) {
       throw new Error(`Servidor recusou a conexão (${response.status}): ${await response.text()}`)
     }
@@ -51,7 +59,7 @@ export async function connectWhep(endpoint: string): Promise<StreamConnection> {
         peer.close()
         if (sessionUrl) {
           // keepalive: the request still goes out when the page is closing or reloading.
-          await fetch(sessionUrl, { method: 'DELETE', keepalive: true }).catch(() => undefined)
+          await fetch(sessionUrl, { method: 'DELETE', headers: auth, keepalive: true }).catch(() => undefined)
         }
       },
     }
