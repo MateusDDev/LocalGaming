@@ -12,9 +12,19 @@ public sealed class WebRtcSessionManager(
     private readonly ConcurrentDictionary<string, WebRtcViewerSession> _sessions = new();
     private readonly ILogger _logger = loggerFactory.CreateLogger<WebRtcViewerSession>();
 
-    public async Task<(string SessionId, string AnswerSdp)> CreateAsync(string offerSdp)
+    /// <param name="acceptInput">
+    /// False for a browser on this same PC: it sees the virtual controllers this server creates and
+    /// would send their state straight back, so every press would echo into more presses.
+    /// </param>
+    public async Task<(string SessionId, string AnswerSdp)> CreateAsync(string offerSdp, bool acceptInput = true)
     {
-        var session = new WebRtcViewerSession(sources, gamepadFactory, _logger);
+        var session = new WebRtcViewerSession(sources, acceptInput ? gamepadFactory : null, _logger);
+        if (!acceptInput && gamepadFactory is not null)
+        {
+            _logger.LogInformation(
+                "Session {Session} is on this PC: its controllers are ignored (it would echo the virtual controllers back)", session.Id);
+        }
+
         session.Closed += s =>
         {
             _sessions.TryRemove(s.Id, out _);

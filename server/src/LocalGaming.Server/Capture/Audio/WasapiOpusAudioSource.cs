@@ -45,6 +45,7 @@ public sealed class WasapiOpusAudioSource(IOptions<AudioCaptureOptions> options,
         await using var recorder = new WasapiRecorderBuilder()
             .WithLoopbackCapture()
             .WithFormat(WaveFormat.CreateIeeeFloatWaveFormat(OpusSampleRate, OpusChannels))
+            .WithMmcssThreadPriority("Pro Audio") // the capture thread keeps its pace while a game runs
             .Build();
 
         var pending = new float[samplesPerFrame * OpusChannels * 16];
@@ -52,6 +53,7 @@ public sealed class WasapiOpusAudioSource(IOptions<AudioCaptureOptions> options,
         var packet = new byte[MaxOpusPacketBytes];
         var clock = Stopwatch.StartNew();
         long nextTimestamp = 0;
+        var cadence = new CaptureCadence(logger);
 
         logger.LogInformation(
             "Starting audio capture: loopback of '{Device}' ({Format}) → Opus {Bitrate} kbps, {Duration} ms packets",
@@ -66,6 +68,8 @@ public sealed class WasapiOpusAudioSource(IOptions<AudioCaptureOptions> options,
                 {
                     continue;
                 }
+
+                cadence.Observe(clock.Elapsed);
 
                 // Samples that arrive now were played just now: if our counter fell behind the clock,
                 // the system was silent (loopback sends nothing) in between.
@@ -109,6 +113,53 @@ public sealed class WasapiOpusAudioSource(IOptions<AudioCaptureOptions> options,
         if (!cancellationToken.IsCancellationRequested)
         {
             throw new InvalidOperationException("Audio capture stopped unexpectedly.");
+        }
+    }
+
+    /// <summary>
+    /// Windows hands over audio every ~10 ms. Longer gaps mean this process was held up (e.g. by a game
+    /// using every core); the browser then grows its audio buffer and the sound falls behind the picture.
+    /// Reports such gaps at most every 10 s. A real silence (nothing playing) is not counted.
+    /// </summary>
+    private sealed class CaptureCadence(ILogger logger)
+    {
+        private static readonly TimeSpan Late = TimeSpan.FromMilliseconds(30);
+        private static readonly TimeSpan Silence = TimeSpan.FromMilliseconds(500);
+        private static readonly TimeSpan ReportEvery = TimeSpan.FromSeconds(10);
+
+        private TimeSpan _last = TimeSpan.MinValue;
+        private TimeSpan _windowStart;
+        private int _lateCount;
+        private TimeSpan _worst;
+
+        public void Observe(TimeSpan now)
+        {
+            if (_last != TimeSpan.MinValue)
+            {
+                var gap = now - _last;
+                if (gap > Late && gap < Silence)
+                {
+                    _lateCount++;
+                    _worst = gap > _worst ? gap : _worst;
+                }
+            }
+
+            _last = now;
+            if (now - _windowStart < ReportEvery)
+            {
+                return;
+            }
+
+            if (_lateCount > 0)
+            {
+                logger.LogWarning(
+                    "Audio capture was held up {Count} times in the last {Seconds:F0} s (worst gap {Worst:F0} ms, expected ~10 ms)",
+                    _lateCount, (now - _windowStart).TotalSeconds, _worst.TotalMilliseconds);
+            }
+
+            _windowStart = now;
+            _lateCount = 0;
+            _worst = TimeSpan.Zero;
         }
     }
 }

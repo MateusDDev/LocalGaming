@@ -181,7 +181,7 @@ public sealed class WebRtcViewerSession : IAsyncDisposable
                 channel.send(pong);
                 break;
             case GamepadMessage gamepad:
-                _gamepads?.Apply(gamepad.Index, gamepad.ToState());
+                _gamepads?.Apply(gamepad.Index, gamepad.ToState(), gamepad.SentAt);
                 break;
             case GamepadDisconnectedMessage unplugged:
                 _gamepads?.Remove(unplugged.Index);

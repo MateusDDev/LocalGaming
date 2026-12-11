@@ -40,6 +40,9 @@ public sealed class FfmpegVideoSource(IOptions<FfmpegOptions> options, ILogger<F
         // If this server dies, Windows kills FFmpeg with it instead of leaving it capturing in the background.
         ChildProcessJob.Attach(process);
 
+        // A game can keep every core busy: a frame delayed by the scheduler is a stutter on every screen.
+        TryRaisePriority(process);
+
         // stderr must always be drained: a full pipe makes FFmpeg block and the stream freezes.
         var stderrTask = DrainStandardErrorAsync(process);
 
@@ -133,6 +136,18 @@ public sealed class FfmpegVideoSource(IOptions<FfmpegOptions> options, ILogger<F
             {
                 logger.LogWarning("ffmpeg: {Line}", line);
             }
+        }
+    }
+
+    private void TryRaisePriority(Process process)
+    {
+        try
+        {
+            process.PriorityClass = ProcessPriorityClass.AboveNormal;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            logger.LogDebug(ex, "Could not raise FFmpeg's priority");
         }
     }
 }

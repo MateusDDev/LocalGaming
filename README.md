@@ -121,8 +121,24 @@ Seção `Input`:
 | Chave | Padrão | |
 |---|---|---|
 | `Enabled` | `true` | `false` ignora controles (e não inicia o VIIPER) |
+| `AcceptFromThisPc` | `false` | aceitar controles de um navegador aberto no próprio PC servidor. Fica desligado porque esse navegador enxerga os controles virtuais e os reenviaria ao servidor, e cada toque viraria vários |
 | `Viiper:ExecutablePath` | vazio | vazio = `%LOCALAPPDATA%\VIIPER\viiper.exe` |
 | `Viiper:ApiPort` / `UsbPort` | `3242` / `3241` | o servidor inicia o VIIPER escutando só em `127.0.0.1` |
+
+## Quando algo parece errado
+
+O terminal do servidor avisa quando o controle ou o áudio atrasam, e aponta de onde veio o atraso:
+
+| Aviso | O que significa | O que fazer |
+|---|---|---|
+| `... ms without data, the browser sent them ... ms apart: delayed on the way (network)` | o navegador enviou em dia, mas as mensagens atrasaram no caminho | Wi-Fi de 5 GHz, ficar perto do roteador ou usar cabo. Num notebook, o Bluetooth do controle e o Wi-Fi de 2,4 GHz dividem a mesma antena |
+| `... the browser itself sent nothing ...` | o próprio navegador parou de enviar | deixe a aba do jogo visível e em primeiro plano |
+| `a button was held ... ms here but ... ms on the controller` | o "soltar" chegou atrasado: no jogo, o botão ficou apertado mais tempo do que você segurou. Em menus, isso vira vários passos | as mesmas dicas de rede acima |
+| `Audio capture was held up ...` | o próprio PC atrasou a captura do som (jogo pesado) | fechar programas em segundo plano |
+
+Nas estatísticas da página, uma **variação (jitter)** alta no áudio e no vídeo ao mesmo tempo aponta para a rede. Se só o áudio varia, a causa está no PC.
+
+O servidor e o FFmpeg rodam com prioridade *acima do normal*, para o jogo não atrasar a captura.
 
 ## Arquitetura
 

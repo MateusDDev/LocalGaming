@@ -39,7 +39,13 @@ export type StreamStats = {
  * "Adjusted" = sped up or slowed down to follow the buffer (sounds like a wobble/siren when high);
  * "concealed" = invented to cover missing packets (sounds robotic).
  */
-export type AudioHealth = { bufferMs: number; adjustedPct: number; concealedPct: number }
+export type AudioHealth = {
+  bufferMs: number
+  /** How irregularly audio packets arrive: high here but not on video points to the PC, not the network. */
+  jitterMs: number
+  adjustedPct: number
+  concealedPct: number
+}
 
 type InboundAudio = {
   bytesReceived?: number
@@ -50,6 +56,7 @@ type InboundAudio = {
   removedSamplesForAcceleration?: number
   jitterBufferDelay?: number
   jitterBufferEmittedCount?: number
+  jitter?: number
   timestamp: number
 }
 
@@ -151,6 +158,7 @@ function measureAudio(before: InboundAudio | null, audio: InboundAudio | null): 
   const percent = (value: number) => (100 * value) / samples
   return {
     bufferMs: emitted > 0 ? (d('jitterBufferDelay') / emitted) * 1000 : 0,
+    jitterMs: (audio.jitter ?? 0) * 1000,
     adjustedPct: percent(d('insertedSamplesForDeceleration') + d('removedSamplesForAcceleration')),
     concealedPct: percent(d('concealedSamples') - d('silentConcealedSamples')),
   }

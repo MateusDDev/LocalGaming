@@ -34,6 +34,10 @@ public sealed record PongMessage(int Sequence, double ClientTime) : ControlMessa
 /// <param name="LeftY">-1 (up) to 1 (down), as the browser reports it.</param>
 /// <param name="RightX">-1 (left) to 1 (right).</param>
 /// <param name="RightY">-1 (up) to 1 (down).</param>
+/// <param name="SentAt">
+/// Client clock (ms) when the browser sent it. Only compared with the same client's previous messages,
+/// to tell a network delay apart from a browser that stopped sending. Optional.
+/// </param>
 public sealed record GamepadMessage(
     int Index,
     uint Buttons,
@@ -42,7 +46,8 @@ public sealed record GamepadMessage(
     float LeftX,
     float LeftY,
     float RightX,
-    float RightY) : ControlMessage
+    float RightY,
+    double? SentAt = null) : ControlMessage
 {
     public const int MaxControllersPerClient = 4;
 

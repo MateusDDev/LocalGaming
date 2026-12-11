@@ -13,6 +13,16 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// The game competes for the CPU: above normal keeps capture, audio and input on time without
+// slowing the game noticeably (this process uses little CPU itself).
+try
+{
+    System.Diagnostics.Process.GetCurrentProcess().PriorityClass = System.Diagnostics.ProcessPriorityClass.AboveNormal;
+}
+catch (System.ComponentModel.Win32Exception)
+{
+}
+
 // HTTP for video/audio anywhere; HTTPS (self-signed) because browsers only allow the Gamepad API on secure pages.
 var hosting = builder.Configuration.GetSection(HostingOptions.SectionName).Get<HostingOptions>() ?? new HostingOptions();
 using (var bootLogger = LoggerFactory.Create(l => l.AddConsole()))

@@ -21,7 +21,7 @@ public static class StreamEndpoints
 
         var group = app.MapGroup("/api/whep");
 
-        group.MapPost("/", async (HttpRequest request, WebRtcSessionManager sessions, AccessKey key, ILoggerFactory loggers) =>
+        group.MapPost("/", async (HttpRequest request, WebRtcSessionManager sessions, AccessKey key, ILoggerFactory loggers, IConfiguration configuration) =>
         {
             if (!key.IsAuthorized(request))
             {
@@ -39,7 +39,9 @@ public static class StreamEndpoints
 
             try
             {
-                var (sessionId, answer) = await sessions.CreateAsync(offer);
+                var acceptInput = !IsThisPc(request.HttpContext.Connection.RemoteIpAddress)
+                    || configuration.GetValue("Input:AcceptFromThisPc", false);
+                var (sessionId, answer) = await sessions.CreateAsync(offer, acceptInput);
                 return Results.Text(answer, SdpContentType, statusCode: StatusCodes.Status201Created)
                     .WithLocation($"/api/whep/{sessionId}");
             }
@@ -55,6 +57,21 @@ public static class StreamEndpoints
             : Results.NotFound());
 
         return app;
+    }
+
+    private static bool IsThisPc(System.Net.IPAddress? address)
+    {
+        if (address is null)
+        {
+            return false;
+        }
+
+        if (address.IsIPv4MappedToIPv6)
+        {
+            address = address.MapToIPv4();
+        }
+
+        return System.Net.IPAddress.IsLoopback(address) || LocalCertificate.CurrentAddresses().Contains(address);
     }
 
     private static IResult WithLocation(this IResult result, string location) => new LocationResult(result, location);

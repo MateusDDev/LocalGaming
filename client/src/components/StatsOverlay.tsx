@@ -38,6 +38,7 @@ export function StatsOverlay({ stats }: Props) {
       [
         ['Bitrate', stats.audioKbps === null ? 'sem áudio' : `${stats.audioKbps.toFixed(0)} kbps`],
         ['Buffer', stats.audio ? `${stats.audio.bufferMs.toFixed(0)} ms` : '—', stats.audio ? threshold(stats.audio.bufferMs, 60, 120) : undefined],
+        ['Variação (jitter)', stats.audio ? `${stats.audio.jitterMs.toFixed(1)} ms` : '—', stats.audio ? threshold(stats.audio.jitterMs, 10, 30) : undefined],
         [
           'Ajustado · preenchido',
           stats.audio ? `${stats.audio.adjustedPct.toFixed(1)}% · ${stats.audio.concealedPct.toFixed(1)}%` : '—',

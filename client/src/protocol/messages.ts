@@ -19,6 +19,8 @@ export type GamepadMessage = {
   leftY: number
   rightX: number
   rightY: number
+  /** performance.now() when sent: lets the server tell network delays from browser stalls. */
+  sentAt?: number
 }
 
 export type GamepadDisconnectedMessage = { type: 'gamepadDisconnected'; index: number }

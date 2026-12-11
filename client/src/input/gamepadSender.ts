@@ -65,7 +65,7 @@ export class GamepadSender {
       const last = this.lastSent.get(slot)
       // Send on change, and as a heartbeat so the server knows we are still here.
       if (!last || last.key !== key || now - last.at >= HEARTBEAT_MS) {
-        this.send(message)
+        this.send({ ...message, sentAt: Math.round(now) })
         this.lastSent.set(slot, { key, at: now })
       }
     }
